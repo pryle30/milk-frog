@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>奶蛙养成</title>
+<style>
+:root {
+  --ground: #eaf6ec; --sky1: #d9f2e5; --sky2: #bde7d5; --water: #9fdcc4;
+  --lily: #7ccb9f; --lily-rim: #63b88a; --surface: #ffffff; --ink: #23402f;
+  --muted: #7c9c88; --track: rgba(35, 64, 47, 0.12); --accent: #57b878;
+  --accent-deep: #3d9a62; --bad: #e2554f; --round: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
+  --bounce: cubic-bezier(0.3, 1.5, 0.5, 1);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --ground:#101a15; --sky1:#152a20; --sky2:#0f211a; --water:#17534a; --lily:#24593f; --lily-rim:#2f6b4d; --surface:#1b2a22; --ink:#d9ecd8; --muted:#7d9b86; --track:rgba(217,236,216,0.14); --accent:#5fc98a; --accent-deep:#46b072; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--round); -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+h2, h3, p, b, small { margin: 0; }
+.table { min-height: 100dvh; width: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); }
+.top { display: flex; align-items: center; gap: 10px; }
+.tag { display: flex; align-items: center; gap: 8px; background: var(--surface); border-radius: 18px; padding: 6px 14px 6px 9px; min-width: 0; }
+.tag:active { transform: scale(0.97); }
+.tag-icon { font-size: 24px; line-height: 1; }
+.tag-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.tag-text b { font-size: 15px; font-weight: 800; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-text small { font-size: 11px; font-weight: 600; color: var(--muted); }
+.wallet { margin-left: auto; display: flex; align-items: center; gap: 5px; background: var(--surface); border-radius: 18px; padding: 8px 13px; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.wallet.pop { animation: pop 0.3s var(--bounce); }
+.sound { width: 44px; height: 44px; display: grid; place-items: center; font-size: 20px; background: var(--surface); border-radius: 16px; flex: none; }
+.xp { display: flex; align-items: center; gap: 8px; }
+.xp-track { flex: 1; height: 9px; background: var(--track); border-radius: 99px; overflow: hidden; }
+.xp-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent-deep), var(--accent)); transition: width 0.5s; }
+.xp-text { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.scene { position: relative; flex: 1; min-height: 250px; border-radius: 28px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; background: linear-gradient(180deg, var(--sky1), var(--sky2) 64%, var(--water)); }
+.ring { position: absolute; border: 2px solid rgba(255,255,255,0.28); border-radius: 50%; pointer-events: none; }
+.ring.r1 { left: 6%; top: 16%; width: 130px; height: 130px; }
+.ring.r2 { right: 5%; top: 30%; width: 90px; height: 90px; }
+.lily { position: absolute; bottom: -52px; left: 50%; transform: translateX(-50%); width: 88%; aspect-ratio: 2.7; background: var(--lily); border: 3px solid var(--lily-rim); border-radius: 50%; }
+.lily::after { content: ""; position: absolute; left: 18%; top: 22%; width: 26%; height: 30%; background: radial-gradient(closest-side, rgba(255,255,255,0.16), transparent); border-radius: 50%; }
+.scene.night .lily { filter: brightness(0.72); }
+.scene.night::after { content: ""; position: absolute; inset: 0; background: rgba(10,18,40,0.28); pointer-events: none; }
+.frog-wrap { position: relative; z-index: 2; width: min(66%, 300px); padding: 2px 4px 8px; animation: bob 3.8s ease-in-out infinite; }
+.frog-svg { display: block; width: 100%; height: auto; }
+.frog-pop { animation: squash 0.5s var(--bounce); transform-origin: 50% 88%; }
+@keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes squash { 0% { transform: scale(1,1); } 30% { transform: scale(1.16,0.82); } 60% { transform: scale(0.94,1.07); } 100% { transform: scale(1,1); } }
+@keyframes pop { 0% { transform: scale(1); } 45% { transform: scale(1.14); } 100% { transform: scale(1); } }
+.moon { position: absolute; top: 12px; right: 16px; font-size: 26px; z-index: 1; pointer-events: none; }
+.zzz { position: absolute; font-weight: 900; color: var(--muted); animation: zzz 2.4s ease-in-out infinite; pointer-events: none; }
+.zzz.z1 { top: 2%; right: 20%; font-size: 15px; }
+.zzz.z2 { top: 11%; right: 9%; font-size: 20px; animation-delay: 0.8s; }
+.zzz.z3 { top: 21%; right: 1%; font-size: 12px; animation-delay: 1.6s; }
+@keyframes zzz { 0% { opacity: 0; transform: translate(0,0) scale(0.7); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(20px,-28px) scale(1.25); } }
+.bubble { position: absolute; top: 7%; left: 50%; transform: translateX(-50%) scale(1); z-index: 3; max-width: 80%; padding: 10px 15px; background: var(--surface); color: var(--ink); border-radius: 16px; font-size: 14px; font-weight: 700; text-align: center; box-shadow: 0 8px 22px rgba(20,40,28,0.16); animation: bubble-in 0.35s var(--bounce); pointer-events: none; }
+.bubble::after { content: ""; position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%) rotate(45deg); width: 13px; height: 13px; background: inherit; border-radius: 3px; }
+@keyframes bubble-in { from { opacity: 0; transform: translateX(-50%) scale(0.5); } }
+.fx-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+.fx { position: absolute; left: 50%; bottom: 30%; font-size: var(--size); line-height: 1; animation: float-up 1.55s ease-out forwards; animation-delay: var(--delay); }
+.fx.bubble { width: var(--size); height: var(--size); border-radius: 50%; border: 2px solid rgba(255,255,255,0.85); background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,255,255,0.25)); }
+@keyframes float-up { 0% { opacity: 0; transform: translate(-50%,0) scale(0.55); } 16% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-46px - var(--dy))) scale(1.05); } }
+.stats { display: flex; flex-direction: column; gap: 5px; }
+.stat { display: flex; align-items: center; gap: 8px; }
+.stat-icon { width: 24px; text-align: center; font-size: 15px; line-height: 1; }
+.stat-name { width: 32px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.stat-track { flex: 1; height: 10px; background: var(--track); border-radius: 99px; overflow: hidden; }
+.stat-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #7fcde2, var(--accent)); transition: width 0.6s; }
+.stat.low .stat-fill { background: linear-gradient(90deg, #f0a35c, var(--bad)); }
+.stat.low .stat-num { color: var(--bad); }
+.stat.low .stat-icon { animation: nudge 1s ease-in-out infinite; }
+.stat-num { width: 30px; text-align: right; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+@keyframes nudge { 0%,100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+.actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 76px; padding: 10px 4px 8px; background: var(--surface); border-radius: 20px; transition: transform 0.08s; }
+.act:active { transform: scale(0.92); }
+.act.dim { opacity: 0.45; }
+.act-emoji { font-size: 26px; line-height: 1.1; }
+.act-label { font-size: 13px; font-weight: 800; }
+.act-sub { font-size: 10px; font-weight: 600; color: var(--muted); }
+.sheet-back { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center; background: rgba(14,26,19,0.45); }
+.hidden { display: none !important; }
+.sheet { width: 100%; max-width: 520px; max-height: 80dvh; display: flex; flex-direction: column; padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); background: var(--ground); border-radius: 26px 26px 0 0; }
+.sheet h3 { font-size: 17px; font-weight: 800; margin-bottom: 12px; }
+.sheet-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.food-row { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 9px 12px; background: var(--surface); border-radius: 16px; text-align: left; transition: transform 0.08s; }
+.food-row:active { transform: scale(0.98); }
+.food-row.poor { opacity: 0.5; }
+.food-emoji { width: 44px; height: 44px; display: grid; place-items: center; font-size: 26px; background: var(--track); border-radius: 50%; flex: none; }
+.food-info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.food-info b { font-size: 14px; font-weight: 800; }
+.food-info small { font-size: 11px; font-weight: 600; color: var(--muted); }
+.food-price { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sheet-hint { margin-top: 10px; text-align: center; font-size: 11px; font-weight: 600; color: var(--muted); }
+.hunt { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; font-family: var(--round); color: #123f2c; background: linear-gradient(180deg, #b9e5f8, #93d4ba 68%, #6fc19a); }
+.hunt-top { display: flex; align-items: center; gap: 12px; padding: 12px 14px 8px; }
+.hunt-exit { width: 44px; height: 44px; flex: none; font-size: 19px; font-weight: 900; background: rgba(255,255,255,0.45); border-radius: 14px; }
+.hunt-bar { flex: 1; height: 44px; display: flex; align-items: center; justify-content: center; gap: 16px; background: rgba(255,255,255,0.4); border-radius: 16px; font-weight: 800; }
+.hunt-time { font-size: 22px; font-variant-numeric: tabular-nums; }
+.hunt-time.pop { animation: pop 0.4s var(--bounce); }
+.hunt-slot { font-size: 14px; font-variant-numeric: tabular-nums; }
+.hunt-best { flex: none; font-size: 12px; font-weight: 700; color: rgba(18,63,44,0.7); }
+.hunt-arena { position: relative; flex: 1; overflow: hidden; }
+.bug { position: absolute; left: 0; padding: 0; font-size: 46px; line-height: 1; animation: bug-fly var(--life) linear forwards; }
+.bug span { display: inline-block; animation: flutter 0.22s ease-in-out infinite alternate; }
+@keyframes bug-fly { from { transform: translateX(-80px); } to { transform: translateX(calc(100vw + 100px)); } }
+@keyframes flutter { from { transform: rotate(-8deg) translateY(0); } to { transform: rotate(9deg) translateY(-6px); } }
+.hurry { position: absolute; top: 10%; left: 50%; transform: translateX(-50%); font-size: 20px; font-weight: 900; color: #d94f3d; animation: hurry 0.5s ease-in-out infinite; pointer-events: none; }
+@keyframes hurry { 50% { transform: translateX(-50%) scale(1.18); } }
+.hunt-hint { padding: 8px 0 calc(12px + env(safe-area-inset-bottom)); text-align: center; font-size: 13px; font-weight: 700; color: rgba(18,63,44,0.75); }
+.hunt-end { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(18,40,28,0.35); }
+.hunt-card { width: min(84%, 340px); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 24px; background: #fffdf4; color: #23402f; border-radius: 26px; box-shadow: 0 12px 34px rgba(0,0,0,0.18); text-align: center; animation: bubble-in 0.35s var(--bounce); }
+.hunt-card h2 { font-size: 24px; font-weight: 900; }
+.hunt-num { font-size: 16px; font-weight: 700; }
+.hunt-num b { font-size: 32px; font-variant-numeric: tabular-nums; }
+.hunt-earn { font-size: 13px; font-weight: 700; color: #6b8a76; }
+.hunt-bonus { font-size: 13px; font-weight: 900; color: #e08a2e; }
+.hunt-btns { display: flex; gap: 10px; width: 100%; margin-top: 6px; }
+.hunt-again, .hunt-back, .rename-ok, .rename-cancel { flex: 1; padding: 13px 0; border-radius: 16px; font-size: 15px; font-weight: 900; }
+.hunt-again { background: #57b878; color: #ffffff; }
+.hunt-again:disabled { opacity: 0.45; }
+.hunt-back { background: #e6efe7; color: #23402f; }
+.rename-back { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(14,26,19,0.45); padding: 20px; }
+.rename-card { width: min(100%, 340px); display: flex; flex-direction: column; gap: 12px; padding: 22px 20px; background: var(--surface); color: var(--ink); border-radius: 24px; box-shadow: 0 12px 34px rgba(0,0,0,0.2); }
+.rename-card h3 { font-size: 17px; font-weight: 800; }
+.rename-input { font: inherit; color: inherit; width: 100%; padding: 12px 14px; border: 0; border-radius: 14px; background: var(--track); min-height: 48px; }
+.rename-input:focus { outline: none; }
+.rename-ok { background: var(--accent); color: #fff; }
+.rename-cancel { background: var(--track); }
+</style>
+</head>
+<body>
+<main class="table">
+  <header class="top">
+    <button class="tag" id="rename-btn" aria-label="给奶蛙起名字">
+      <span class="tag-icon" id="stage-badge">💧</span>
+      <span class="tag-text"><b id="frog-name">奶团</b><small id="frog-level">Lv.1 · 奶滴仔</small></span>
+    </button>
+    <div class="wallet pop" id="wallet">🪙<b>30</b></div>
+    <button class="sound" id="sound-btn" aria-label="关闭音效">🔊</button>
+  </header>
+
+  <div class="xp">
+    <div class="xp-track"><div class="xp-fill" id="xp-fill"></div></div>
+    <span class="xp-text" id="xp-text">成长 0/16</span>
+  </div>
+
+  <section class="scene" id="scene" aria-label="奶蛙和它的池塘">
+    <div class="ring r1"></div>
+    <div class="ring r2"></div>
+    <div class="lily"></div>
+    <span class="moon hidden" id="moon">🌙</span>
+    <div class="bubble hidden" id="bubble"></div>
+    <button class="frog-wrap" id="frog-btn" aria-label="摸摸奶蛙">
+      <div class="frog-pop" id="frog-pop"><svg id="frog-svg" class="frog-svg" viewBox="0 0 220 212" aria-hidden="true"></svg></div>
+      <span id="zzz-wrap" class="hidden">
+        <span class="zzz z1">z</span><span class="zzz z2">Z</span><span class="zzz z3">z</span>
+      </span>
+    </button>
+    <div class="fx-layer" id="fx-layer"></div>
+  </section>
+
+  <section class="stats" id="stats" aria-label="奶蛙的状态">
+    <div class="stat" data-key="hunger"><span class="stat-icon">🍚</span><span class="stat-name">饱食</span><div class="stat-track"><div class="stat-fill"></div></div><b class="stat-num">58</b></div>
+    <div class="stat" data-key="mood"><span class="stat-icon">💗</span><span class="stat-name">心情</span><div class="stat-track"><div class="stat-fill"></div></div><b class="stat-num">72</b></div>
+    <div class="stat" data-key="clean"><span class="stat-icon">🛁</span><span class="stat-name">清洁</span><div class="stat-track"><div class="stat-fill"></div></div><b class="stat-num">84</b></div>
+    <div class="stat" data-key="energy"><span class="stat-icon">⚡</span><span class="stat-name">精力</span><div class="stat-track"><div class="stat-fill"></div></div><b class="stat-num">82</b></div>
+  </section>
+
+  <nav class="actions" aria-label="照顾奶蛙">
+    <button class="act" id="act-pet"><span class="act-emoji">🤚</span><span class="act-label">摸摸</span></button>
+    <button class="act" id="act-feed"><span class="act-emoji">🍼</span><span class="act-label">喂食</span></button>
+    <button class="act" id="act-play"><span class="act-emoji">🎈</span><span class="act-label">玩耍</span></button>
+    <button class="act" id="act-bath"><span class="act-emoji">🛁</span><span class="act-label">洗澡</span></button>
+    <button class="act" id="act-sleep"><span class="act-emoji" id="sleep-emoji">🌙</span><span class="act-label" id="sleep-label">睡觉</span></button>
+    <button class="act" id="act-catch"><span class="act-emoji">🪰</span><span class="act-label">捉虫</span><span class="act-sub" id="catch-sub">5 金币一局</span></button>
+  </nav>
+</main>
+
+<div class="sheet-back hidden" id="sheet-back">
+  <div class="sheet" role="dialog" aria-label="喂食">
+    <h3>🍽️ 喂点什么好呢？</h3>
+    <div class="sheet-list" id="sheet-list"></div>
+    <p class="sheet-hint" id="sheet-hint">喂饱了会长大，记得挣金币哦</p>
+  </div>
+</div>
+
+<div class="hunt hidden" id="hunt" role="dialog" aria-label="捕虫小游戏">
+  <header class="hunt-top">
+    <button class="hunt-exit" id="hunt-exit" aria-label="退出捕虫">✕</button>
+    <div class="hunt-bar">
+      <b class="hunt-time" id="hunt-time">12</b>
+      <span class="hunt-slot" id="hunt-caught">🐞 0</span>
+      <span class="hunt-slot" id="hunt-earned">🪙 +0</span>
+    </div>
+    <span class="hunt-best" id="hunt-best">最佳 0 只</span>
+  </header>
+  <div class="hunt-arena" id="hunt-arena">
+    <div class="hurry hidden" id="hurry">快点！</div>
+    <div class="hunt-end hidden" id="hunt-end">
+      <div class="hunt-card">
+        <h2>🐸 收工啦！</h2>
+        <p class="hunt-num">捉到 <b id="end-caught">0</b> 只</p>
+        <p class="hunt-earn" id="end-earn">金币 +0 · 成长 +0</p>
+        <p class="hunt-bonus hidden" id="end-bonus">🎉 捉满 10 只，额外奖励拿到手！</p>
+        <div class="hunt-btns">
+          <button class="hunt-again" id="hunt-again">再来一局</button>
+          <button class="hunt-back" id="hunt-back">回去</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="hunt-hint">手指快点，戳到飞虫就捉住啦！</p>
+</div>
+
+<div class="rename-back hidden" id="rename-back">
+  <div class="rename-card">
+    <h3>给奶蛙起个名字（最多 8 个字）</h3>
+    <input class="rename-input" id="rename-input" maxlength="8" placeholder="奶团" />
+    <div class="hunt-btns">
+      <button class="rename-ok" id="rename-ok">就叫这个</button>
+      <button class="rename-cancel" id="rename-cancel">算了</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ============ 规则 ============ */
+var STAGES = [
+  { at: 1, name: '奶滴仔', line: '一团软乎乎的奶滴，刚来到这个世界。' },
+  { at: 3, name: '小奶蛙', line: '长出了小短腿，走起路来一摇一摆。' },
+  { at: 6, name: '奶蛙', line: '头顶冒出一片小叶子，正是最可爱的年纪。' },
+  { at: 10, name: '大奶蛙', line: '圆滚滚的一大团，抱起来像棉花糖。' },
+  { at: 15, name: '奶蛙王', line: '头戴奶冠，是奶蛙界的国王陛下。' }
+];
+function stageOf(level) { var s = 0; for (var i = 0; i < STAGES.length; i++) if (level >= STAGES[i].at) s = i; return s; }
+function needExp(level) { return 16 + (level - 1) * 10; }
+function gainExp(level, exp, amount) {
+  var nl = level, ne = Math.max(0, exp) + Math.max(0, Math.round(amount));
+  for (var guard = 0; guard < 200 && ne >= needExp(nl); guard++) { ne -= needExp(nl); nl++; }
+  return { level: nl, exp: ne };
+}
+var FOODS = [
+  { id: 'milk', name: '温热奶滴', emoji: '🥛', price: 2, hunger: 10, mood: 2, exp: 2 },
+  { id: 'cricket', name: '香脆小虫', emoji: '🦗', price: 4, hunger: 18, mood: 3, exp: 4 },
+  { id: 'lolli', name: '星星棒棒糖', emoji: '🍭', price: 6, hunger: 6, mood: 18, exp: 5 },
+  { id: 'cake', name: '草莓小蛋糕', emoji: '🍰', price: 8, hunger: 24, mood: 14, exp: 6 },
+  { id: 'pudding', name: '能量布丁', emoji: '🍮', price: 10, hunger: 20, energy: 18, exp: 6 }
+];
+function effectText(f) {
+  var parts = [];
+  if (f.hunger) parts.push('饱食 +' + f.hunger);
+  if (f.mood) parts.push('心情 +' + f.mood);
+  if (f.energy) parts.push('精力 +' + f.energy);
+  return parts.join(' · ');
+}
+var PET_COOLDOWN = 2500, FULL_AT = 97, PLAY_MIN_ENERGY = 12, PLAY_ENERGY = 8, PLAY_EXP = 5;
+var BATH_EXP = 4, WAKE_EXP = 6, GAME_COST = 5, ROUND_MS = 12000, BONUS_AT = 10, BONUS_COINS = 5, BONUS_EXP = 3;
+var DECAY = { hunger: 16 / 3600, mood: 13 / 3600, clean: 10 / 3600, energy: 9 / 3600 };
+var SLEEP_DECAY = { hunger: 4 / 3600, mood: 3 / 3600, clean: 2.5 / 3600 };
+var SLEEP_GAIN = 0.3, MAX_AWAY = 72 * 3600, MAX_LEVEL = 99;
+function clamp01(n) { return Math.max(0, Math.min(100, n)); }
+function fresh(now) {
+  return { v: 1, name: '奶团', bornAt: now, level: 1, exp: 0, coins: 30,
+    hunger: 58, mood: 72, clean: 84, energy: 82, asleep: false, sleepStartedAt: 0,
+    lastSeen: now, lastPetAt: 0, fed: 0, pets: 0, games: 0, bestCatch: 0 };
+}
+function normalize(raw, now) {
+  var base = fresh(now);
+  if (!raw || typeof raw !== 'object') return base;
+  function num(v, f) { return (typeof v === 'number' && isFinite(v)) ? v : f; }
+  function cnt(v, f) { return Math.max(0, Math.floor(num(v, f))); }
+  function stat(v, f) { return clamp01(num(v, f)); }
+  var name = (typeof raw.name === 'string' && raw.name.trim()) ? raw.name.trim().slice(0, 8) : base.name;
+  return {
+    v: 1, name: name, bornAt: num(raw.bornAt, base.bornAt),
+    level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(num(raw.level, base.level)))),
+    exp: cnt(raw.exp, base.exp), coins: cnt(raw.coins, base.coins),
+    hunger: stat(raw.hunger, base.hunger), mood: stat(raw.mood, base.mood),
+    clean: stat(raw.clean, base.clean), energy: stat(raw.energy, base.energy),
+    asleep: raw.asleep === true, sleepStartedAt: cnt(raw.sleepStartedAt, 0),
+    lastSeen: num(raw.lastSeen, base.lastSeen), lastPetAt: cnt(raw.lastPetAt, 0),
+    fed: cnt(raw.fed, 0), pets: cnt(raw.pets, 0), games: cnt(raw.games, 0),
+    bestCatch: cnt(raw.bestCatch, 0)
+  };
+}
+function advance(game, seconds, offline) {
+  var dt = Math.min(Math.max(0, seconds || 0), MAX_AWAY);
+  if (!(dt > 0)) return game;
+  var g = { hunger: game.hunger, mood: game.mood, clean: game.clean, energy: game.energy, asleep: game.asleep };
+  if (g.asleep) {
+    g.energy = Math.min(100, g.energy + SLEEP_GAIN * dt);
+    g.hunger = Math.max(0, g.hunger - SLEEP_DECAY.hunger * dt);
+    g.mood = Math.max(0, g.mood - SLEEP_DECAY.mood * dt);
+    g.clean = Math.max(0, g.clean - SLEEP_DECAY.clean * dt);
+    if (!offline && g.energy >= 100) g.asleep = false;
+  } else {
+    g.hunger = Math.max(0, g.hunger - DECAY.hunger * dt);
+    g.mood = Math.max(0, g.mood - DECAY.mood * dt);
+    g.clean = Math.max(0, g.clean - DECAY.clean * dt);
+    g.energy = Math.max(0, g.energy - DECAY.energy * dt);
+  }
+  var next = {};
+  for (var k in game) next[k] = game[k];
+  next.hunger = g.hunger; next.mood = g.mood; next.clean = g.clean; next.energy = g.energy; next.asleep = g.asleep;
+  return next;
+}
+var BUG_KINDS = [
+  { id: 'fly', emoji: '🪰', worth: 2, life: [1500, 2300], weight: 46 },
+  { id: 'mosquito', emoji: '🦟', worth: 2, life: [1400, 2100], weight: 42 },
+  { id: 'butterfly', emoji: '🦋', worth: 4, life: [1300, 1750], weight: 12 }
+];
+function pickKind() {
+  var total = 0;
+  BUG_KINDS.forEach(function (k) { total += k.weight; });
+  var roll = Math.random() * total;
+  for (var i = 0; i < BUG_KINDS.length; i++) { roll -= BUG_KINDS[i].weight; if (roll <= 0) return BUG_KINDS[i]; }
+  return BUG_KINDS[0];
+}
+
+/* ============ 青蛙形象 ============ */
+var C = {
+  body: '#FFECB4', bodyDk: '#F6D689', belly: '#FFF6D8', outline: '#C99A3F', eye: '#2E211B',
+  mouth: '#8A5A34', mouthOpen: '#8A4B38', tongue: '#F2725C', blush: '#FFA88C',
+  leaf: '#8CCF7E', leafDk: '#5FA95C', crown: '#FFC94D', crownLine: '#DFA53C',
+  love: '#F2596B', white: '#FFFFFF'
+};
+var SHAPE = [
+  { rx: 62, ry: 78, by: 126, legs: false, eyeRx: 20, eyeRy: 24, eyeCx: [78, 142], feetY: 192, blushCx: [54, 166] },
+  { rx: 74, ry: 62, by: 126, legs: true, eyeRx: 19, eyeRy: 22, eyeCx: [78, 142], feetY: 180, blushCx: [52, 168] },
+  { rx: 78, ry: 66, by: 122, legs: true, eyeRx: 19, eyeRy: 22, eyeCx: [78, 142], feetY: 178, blushCx: [52, 168] },
+  { rx: 84, ry: 68, by: 120, legs: true, eyeRx: 18, eyeRy: 21, eyeCx: [76, 144], feetY: 176, blushCx: [50, 170] },
+  { rx: 88, ry: 72, by: 118, legs: true, eyeRx: 17, eyeRy: 20, eyeCx: [72, 148], feetY: 174, blushCx: [48, 172] }
+];
+var EYE_Y = 74;
+function heartPath(cx, cy, s) {
+  return 'M ' + cx + ' ' + (cy + s * 0.85) + ' C ' + (cx - s * 1.6) + ' ' + (cy - s * 0.15) + ' ' + (cx - s) + ' ' + (cy - s * 1.5) + ' ' + cx + ' ' + (cy - s * 0.5) + ' C ' + (cx + s) + ' ' + (cy - s * 1.5) + ' ' + (cx + s * 1.6) + ' ' + (cy - s * 0.15) + ' ' + cx + ' ' + (cy + s * 0.85) + ' Z';
+}
+function eyesSvg(emote, shape) {
+  var c1 = shape.eyeCx[0], c2 = shape.eyeCx[1];
+  if (emote === 'sleep') {
+    return '<g stroke="' + C.eye + '" stroke-width="4.5" fill="none" stroke-linecap="round">' +
+      '<path d="M ' + (c1 - 14) + ' ' + (EYE_Y + 4) + ' q 14 12 28 0" />' +
+      '<path d="M ' + (c2 - 14) + ' ' + (EYE_Y + 4) + ' q 14 12 28 0" /></g>';
+  }
+  if (emote === 'full' || emote === 'excited') {
+    return '<g stroke="' + C.eye + '" stroke-width="4.5" fill="none" stroke-linecap="round">' +
+      '<path d="M ' + (c1 - 14) + ' ' + (EYE_Y + 13) + ' q 14 -14 28 0" />' +
+      '<path d="M ' + (c2 - 14) + ' ' + (EYE_Y + 13) + ' q 14 -14 28 0" /></g>';
+  }
+  if (emote === 'love') {
+    return '<g><path d="' + heartPath(c1, EYE_Y, 13.5) + '" fill="' + C.love + '" />' +
+      '<path d="' + heartPath(c2, EYE_Y, 13.5) + '" fill="' + C.love + '" />' +
+      '<circle cx="' + (c1 - 4.5) + '" cy="' + (EYE_Y - 7) + '" r="3" fill="' + C.white + '" opacity="0.85" />' +
+      '<circle cx="' + (c2 - 4.5) + '" cy="' + (EYE_Y - 7) + '" r="3" fill="' + C.white + '" opacity="0.85" /></g>';
+  }
+  var out = '<g>';
+  [c1, c2].forEach(function (cx) {
+    out += '<g>' +
+      '<ellipse cx="' + cx + '" cy="' + EYE_Y + '" rx="' + shape.eyeRx + '" ry="' + shape.eyeRy + '" fill="' + C.eye + '" />' +
+      '<circle cx="' + (cx - shape.eyeRx * 0.32) + '" cy="' + (EYE_Y - shape.eyeRy * 0.35) + '" r="' + Math.max(4.5, shape.eyeRx * 0.3) + '" fill="' + C.white + '" />' +
+      '<circle cx="' + (cx + shape.eyeRx * 0.32) + '" cy="' + (EYE_Y + shape.eyeRy * 0.3) + '" r="' + (shape.eyeRx * 0.15) + '" fill="' + C.white + '" />' +
+      '</g>';
+  });
+  return out + '</g>';
+}
+function mouthSvg(emote) {
+  var x = 110;
+  switch (emote) {
+    case 'sleep': return '<ellipse cx="' + x + '" cy="107" rx="4.5" ry="3.8" fill="' + C.mouth + '" opacity="0.7" />';
+    case 'sad': return '<path d="M 96 115 Q ' + x + ' 101 124 115" stroke="' + C.mouth + '" stroke-width="4.5" fill="none" stroke-linecap="round" />';
+    case 'full': return '<ellipse cx="' + x + '" cy="107" rx="5.5" ry="6.5" fill="' + C.mouth + '" />';
+    case 'excited': return '<g><path d="M 92 101 Q ' + x + ' 126 128 101 Q ' + x + ' 113 92 101 Z" fill="' + C.mouthOpen + '" /><ellipse cx="' + x + '" cy="108" rx="9" ry="5" fill="' + C.tongue + '" /></g>';
+    case 'nom': return '<g><ellipse cx="' + x + '" cy="106" rx="10.5" ry="8.5" fill="' + C.mouthOpen + '" /><ellipse cx="' + x + '" cy="110" rx="6.5" ry="4" fill="' + C.tongue + '" /></g>';
+    default: return '<path d="M 96 103 Q ' + x + ' 118 124 103" stroke="' + C.mouth + '" stroke-width="4.5" fill="none" stroke-linecap="round" />';
+  }
+}
+function extrasSvg(stage) {
+  if (stage === 2) {
+    return '<g><path d="M 110 56 Q 106 38 97 27" stroke="' + C.leafDk + '" stroke-width="4" fill="none" stroke-linecap="round" />' +
+      '<ellipse cx="93" cy="24" rx="16" ry="8.5" fill="' + C.leaf + '" stroke="' + C.leafDk + '" stroke-width="3" transform="rotate(-26 93 24)" /></g>';
+  }
+  if (stage === 3) {
+    var petals = '';
+    for (var i = 0; i < 5; i++) {
+      var a = (i * 72 - 90) * Math.PI / 180;
+      petals += '<circle cx="' + (178 + 8.5 * Math.cos(a)) + '" cy="' + (46 + 8.5 * Math.sin(a)) + '" r="6" fill="#FFFDF4" stroke="#F2B8C8" stroke-width="2.2" />';
+    }
+    return '<g>' + petals + '<circle cx="178" cy="46" r="4.8" fill="#FFD166" /></g>';
+  }
+  if (stage === 4) {
+    return '<g><path d="M 88 36 L 92 16 L 104 28 L 110 12 L 116 28 L 128 16 L 132 36 Z" fill="' + C.crown + '" stroke="' + C.crownLine + '" stroke-width="3" stroke-linejoin="round" />' +
+      '<rect x="88" y="36" width="44" height="8.5" rx="4.2" fill="' + C.crown + '" stroke="' + C.crownLine + '" stroke-width="2.5" />' +
+      '<circle cx="99" cy="40.2" r="2.6" fill="#F2596B" /><circle cx="110" cy="40.2" r="2.6" fill="#4FA3E8" /><circle cx="121" cy="40.2" r="2.6" fill="#5FBF77" /></g>';
+  }
+  return '';
+}
+function frogSvg(stage, emote) {
+  var shape = SHAPE[Math.max(0, Math.min(4, stage))];
+  var bx = 110;
+  var bigCheek = emote === 'nom' || emote === 'full' || emote === 'excited';
+  var blushRx = bigCheek ? 16 : 12.5, blushRy = bigCheek ? 10 : 7.5, blushOp = emote === 'love' ? 0.65 : 0.8;
+  var out = '';
+  if (shape.legs) {
+    out += '<g fill="' + C.bodyDk + '"><ellipse cx="54" cy="' + (shape.by + 4) + '" rx="26" ry="15" /><ellipse cx="166" cy="' + (shape.by + 4) + '" rx="26" ry="15" /></g>';
+  }
+  out += '<ellipse cx="' + bx + '" cy="' + shape.by + '" rx="' + shape.rx + '" ry="' + shape.ry + '" fill="' + C.body + '" stroke="' + C.outline + '" stroke-width="3.5" />';
+  out += '<ellipse cx="' + bx + '" cy="' + (shape.by + 6) + '" rx="' + (shape.rx * 0.6) + '" ry="' + (shape.ry * 0.5) + '" fill="' + C.belly + '" />';
+  if (shape.legs) {
+    out += '<g><ellipse cx="80" cy="134" rx="13" ry="8" fill="' + C.body + '" stroke="' + C.outline + '" stroke-width="3" transform="rotate(24 80 134)" />' +
+      '<ellipse cx="140" cy="134" rx="13" ry="8" fill="' + C.body + '" stroke="' + C.outline + '" stroke-width="3" transform="rotate(-24 140 134)" /></g>';
+  }
+  if (shape.legs) {
+    out += '<ellipse cx="84" cy="' + shape.feetY + '" rx="18" ry="10" fill="' + C.body + '" stroke="' + C.outline + '" stroke-width="3" />' +
+      '<ellipse cx="136" cy="' + shape.feetY + '" rx="18" ry="10" fill="' + C.body + '" stroke="' + C.outline + '" stroke-width="3" />';
+  } else {
+    out += '<circle cx="86" cy="' + shape.feetY + '" r="9" fill="' + C.bodyDk + '" stroke="' + C.outline + '" stroke-width="3" />' +
+      '<circle cx="134" cy="' + shape.feetY + '" r="9" fill="' + C.bodyDk + '" stroke="' + C.outline + '" stroke-width="3" />';
+  }
+  out += extrasSvg(stage);
+  out += eyesSvg(emote, shape);
+  out += '<g fill="' + C.blush + '" opacity="' + blushOp + '"><ellipse cx="' + shape.blushCx[0] + '" cy="102" rx="' + blushRx + '" ry="' + blushRy + '" /><ellipse cx="' + shape.blushCx[1] + '" cy="102" rx="' + blushRx + '" ry="' + blushRy + '" /></g>';
+  out += mouthSvg(emote);
+  return out;
+}
+
+/* ============ 音效 ============ */
+var audioCtx = null, audioOut = null;
+function soundWake() {
+  try {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      audioOut = audioCtx.createGain();
+      audioOut.gain.value = 0.8;
+      audioOut.connect(audioCtx.destination);
+    }
+    if (audioCtx.state !== 'running') audioCtx.resume();
+  } catch (e) {}
+}
+function tone(freq, at, type, vol, len, to) {
+  var start = audioCtx.currentTime + (at || 0);
+  var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.setValueAtTime(Math.max(30, freq), start);
+  if (to) osc.frequency.exponentialRampToValueAtTime(Math.max(30, to), start + len * 0.9);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), start + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + len);
+  osc.connect(gain); gain.connect(audioOut);
+  osc.start(start); osc.stop(start + len + 0.05);
+}
+function bell(freq, at, vol, len) {
+  var start = audioCtx.currentTime + (at || 0);
+  [[1, 1, 1], [2.76, 0.32, 0.5], [5.4, 0.12, 0.26]].forEach(function (p) {
+    var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.value = freq * p[0];
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * p[1]), start + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + len * p[2]);
+    osc.connect(gain); gain.connect(audioOut);
+    osc.start(start); osc.stop(start + len * p[2] + 0.05);
+  });
+}
+function pluck(freq, at, vol, len) {
+  tone(freq, at, 'triangle', vol, len);
+  tone(freq * 2, at, 'sine', vol * 0.35, len * 0.7);
+}
+var soundEnabled = localStorage.getItem('milk-frog.sound') !== 'off';
+function setSound(on) {
+  soundEnabled = !!on;
+  try { localStorage.setItem('milk-frog.sound', on ? 'on' : 'off'); } catch (e) {}
+  if (soundEnabled) soundWake();
+}
+var SCALE = [523.3, 587.3, 659.3, 784, 880, 1046.5, 1174.7, 1318.5, 1568, 1760, 1975.5, 2093];
+function play(name, arg) {
+  if (!soundEnabled || !audioCtx || audioCtx.state !== 'running' || document.hidden) return;
+  try {
+    if (name === 'pet') { tone(660, 0, 'sine', 0.09, 0.16, 990); bell(1318.5, 0.05, 0.035, 0.7); }
+    else if (name === 'soft') tone(392, 0, 'sine', 0.05, 0.2, 330);
+    else if (name === 'open') tone(520, 0, 'triangle', 0.08, 0.09, 780);
+    else if (name === 'tap') tone(880, 0, 'triangle', 0.07, 0.08);
+    else if (name === 'cant') { tone(330, 0, 'triangle', 0.1, 0.14, 262); tone(262, 0.11, 'triangle', 0.09, 0.18, 196); }
+    else if (name === 'eat') { tone(784, 0.3, 'sine', 0.09, 0.2, 1046.5); tone(660, 0, 'sine', 0.07, 0.12, 880); }
+    else if (name === 'play') { tone(320, 0, 'triangle', 0.11, 0.2, 800); pluck(880, 0.14, 0.09, 0.3); pluck(1174.7, 0.24, 0.09, 0.4); bell(1568, 0.3, 0.03, 0.8); }
+    else if (name === 'bath') { [1046.5, 1318.5, 880, 1568].forEach(function (f, i) { tone(f, 0.08 + i * 0.13, 'sine', 0.05, 0.13, f * 1.35); }); }
+    else if (name === 'sleep') { [523.3, 440, 349.2].forEach(function (f, i) { tone(f, i * 0.24, 'sine', 0.08, 0.42); }); }
+    else if (name === 'wake') { [392, 523.3, 659.3].forEach(function (f, i) { pluck(f, i * 0.09, 0.09, 0.35); }); bell(1046.5, 0.28, 0.04, 0.9); }
+    else if (name === 'tick') tone(880, 0, 'triangle', 0.035, 0.06);
+    else if (name === 'go') { [523.3, 659.3, 784].forEach(function (f, i) { pluck(f, 0.05 + i * 0.08, 0.1, 0.3); }); }
+    else if (name === 'catch') { var ff = SCALE[Math.min(SCALE.length - 1, Math.max(0, (arg || 1) - 1))]; tone(ff, 0, 'triangle', 0.12, 0.1, ff * 1.5); pluck(ff, 0.02, 0.08, 0.22); }
+    else if (name === 'roundEnd') { [523.3, 659.3, 784].forEach(function (f, i) { pluck(f, i * 0.09, 0.11, 0.4); }); if (arg) [1046.5, 1318.5, 1568].forEach(function (f, i) { bell(f, 0.3 + i * 0.09, 0.05, 1); }); }
+    else if (name === 'coin') { bell(1568, 0, 0.06, 0.7); bell(2093, 0.07, 0.05, 0.8); }
+    else if (name === 'levelUp') { [523.3, 659.3, 784, 1046.5].forEach(function (f, i) { pluck(f, i * 0.09, 0.13, 0.55); }); [1318.5, 1568, 2093, 2637].forEach(function (f, i) { bell(f, 0.38 + i * 0.1, 0.055, 1.2); }); }
+    else if (name === 'toggle') pluck(1174.7, 0, 0.08, 0.22);
+    else if (name === 'splat') tone(600, 0, 'triangle', 0.09, 0.1, 300);
+  } catch (e) {}
+}
+
+/* ============ 状态与交互 ============ */
+var KEY = 'milk-frog.game';
+function load() {
+  var raw = null;
+  try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  var now = Date.now();
+  var base = normalize(raw, now);
+  return advance(base, (now - base.lastSeen) / 1000, true);
+}
+var game = load();
+var STAGE_BADGE = ['💧', '🐸', '🌱', '🌸', '👑'];
+var emote = defaultEmote();
+var emoteTimer = null, bubbleTimer = null, popTimer = null;
+
+function $(id) { return document.getElementById(id); }
+function defaultEmote() {
+  if (game.asleep) return 'sleep';
+  if (game.energy < 25 || game.hunger < 20) return 'sad';
+  return 'happy';
+}
+function stamp() { game.lastSeen = Date.now(); save(); }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(game)); } catch (e) {}
+}
+function clampStat(n) { return Math.max(0, Math.min(100, Math.round(n))); }
+function withExp(g, amount) {
+  var r = gainExp(g.level, g.exp, amount);
+  g.level = r.level; g.exp = r.exp;
+  return g;
+}
+function say(text, ms) {
+  var b = $('bubble');
+  b.textContent = text;
+  b.classList.remove('hidden');
+  b.style.animation = 'none';
+  void b.offsetWidth;
+  b.style.animation = '';
+  if (bubbleTimer) clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(function () { b.classList.add('hidden'); }, ms || 3200);
+}
+function flash(next, ms) {
+  emote = next;
+  renderFrog();
+  if (emoteTimer) clearTimeout(emoteTimer);
+  emoteTimer = setTimeout(function () { emote = defaultEmote(); renderFrog(); }, ms || 1500);
+}
+function pop() {
+  var el = $('frog-pop');
+  el.classList.remove('squash');
+  void el.offsetWidth;
+  el.classList.add('squash');
+}
+function fxId() { return 'fx' + (++window.__fxSeq || (window.__fxSeq = 1)); }
+function burst(kind, emoji, count) {
+  var layer = $('fx-layer');
+  for (var i = 0; i < (count || 3); i++) {
+    var span = document.createElement('span');
+    var size = 16 + Math.round(Math.random() * 14);
+    span.className = 'fx' + (kind === 'bubble' ? ' bubble' : '');
+    span.style.setProperty('--dx', Math.round((Math.random() - 0.5) * 130) + 'px');
+    span.style.setProperty('--delay', (Math.random() * 0.25) + 's');
+    span.style.setProperty('--size', size + 'px');
+    span.textContent = emoji || '';
+    layer.appendChild(span);
+    (function (node) {
+      setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1750);
+    })(span);
+  }
+}
+function celebrate(level) {
+  play('levelUp');
+  burst('star', '✨', 8);
+  var stage = STAGES[stageOf(level)];
+  say('我长大啦！现在是「' + stage.name + '」，' + stage.line);
+}
+function grew(before, after) { return stageOf(after.level) > stageOf(before.level); }
+
+function renderFrog() { $('frog-svg').innerHTML = frogSvg(stageOf(game.level), emote); }
+function render() {
+  var stage = stageOf(game.level);
+  $('frog-name').textContent = game.name;
+  $('frog-level').textContent = 'Lv.' + game.level + ' · ' + STAGES[stage].name;
+  $('stage-badge').textContent = STAGE_BADGE[stage];
+  $('wallet').innerHTML = '🪙<b>' + game.coins + '</b>';
+  var pct = Math.min(100, (game.exp / needExp(game.level)) * 100);
+  $('xp-fill').style.width = pct + '%';
+  $('xp-text').textContent = '成长 ' + game.exp + '/' + needExp(game.level);
+  [['hunger', 30], ['mood', 30], ['clean', 30], ['energy', 25]].forEach(function (pair) {
+    var row = document.querySelector('.stat[data-key="' + pair[0] + '"]');
+    var v = clampStat(game[pair[0]]);
+    row.querySelector('.stat-fill').style.width = v + '%';
+    row.querySelector('.stat-num').textContent = v;
+    row.classList.toggle('low', v < pair[1]);
+  });
+  $('scene').classList.toggle('night', game.asleep);
+  $('moon').classList.toggle('hidden', !game.asleep);
+  $('zzz-wrap').classList.toggle('hidden', !game.asleep);
+  $('sleep-emoji').textContent = game.asleep ? '☀️' : '🌙';
+  $('sleep-label').textContent = game.asleep ? '叫醒' : '睡觉';
+  var poor = game.coins < GAME_COST;
+  $('act-catch').classList.toggle('dim', poor);
+  $('catch-sub').textContent = poor ? '金币不够' : GAME_COST + ' 金币一局';
+  $('hunt-best').textContent = '最佳 ' + game.bestCatch + ' 只';
+  $('hunt-again').disabled = game.coins < GAME_COST;
+}
+
+/* —— 摸摸 —— */
+function pet() {
+  if (Date.now() - game.lastPetAt < PET_COOLDOWN) return;
+  if (game.asleep) { play('soft'); say('呼…呼…睡得真香，别吵醒他啦'); return; }
+  var before = JSON.parse(JSON.stringify(game));
+  game.mood = clampStat(game.mood + 2);
+  game.pets += 1;
+  game.lastPetAt = Date.now();
+  withExp(game, 1);
+  stamp();
+  pop(); flash('happy', 1100);
+  play('pet');
+  burst('heart', '💛', 3);
+  say(PICK(['呼呼…好舒服～', '最喜欢你摸摸我啦', '再摸一下嘛', '软乎乎的，是在说我吗？']));
+  if (grew(before, game)) celebrate(game.level);
+}
+
+/* —— 喂食 —— */
+function openFeed() {
+  if (game.asleep) { play('cant'); say('别吵啦…我还在做梦呢'); return; }
+  renderSheet();
+  $('sheet-back').classList.remove('hidden');
+  $('sheet-hint').textContent = game.hunger >= FULL_AT ? '肚子圆滚滚的，先消消食再喂吧' : '喂饱了会长大，记得挣金币哦';
+  play('open');
+}
+function renderSheet() {
+  var list = $('sheet-list');
+  list.innerHTML = '';
+  FOODS.forEach(function (food) {
+    var row = document.createElement('button');
+    row.className = 'food-row' + (game.coins < food.price ? ' poor' : '');
+    row.innerHTML = '<span class="food-emoji">' + food.emoji + '</span>' +
+      '<span class="food-info"><b>' + food.name + '</b><small>' + effectText(food) + '</small></span>' +
+      '<span class="food-price">🪙' + food.price + '</span>';
+    row.addEventListener('pointerdown', function (e) { e.stopPropagation(); feed(food); });
+    list.appendChild(row);
+  });
+}
+function feed(food) {
+  if (game.asleep) { play('cant'); say('睡觉的时候不能吃东西啦'); return; }
+  if (game.coins < food.price) { play('cant'); say('金币不够啦，去捉虫子挣点吧'); return; }
+  if (game.hunger >= FULL_AT) { play('cant'); say(food.emoji + ' 好想吃，可是肚子塞不下啦…先陪我玩一会儿消消食'); return; }
+  var before = JSON.parse(JSON.stringify(game));
+  game.coins -= food.price;
+  game.hunger = clampStat(game.hunger + food.hunger);
+  game.mood = clampStat(game.mood + (food.mood || 0));
+  game.energy = clampStat(game.energy + (food.energy || 0));
+  game.fed += 1;
+  withExp(game, food.exp);
+  stamp();
+  $('sheet-back').classList.add('hidden');
+  pop();
+  flash(food.hunger >= 18 ? 'nom' : 'full', 1500);
+  play('eat');
+  burst('food', food.emoji, 4);
+  var lines = { milk: '吨吨吨…好好喝！', cricket: '嘎嘣脆！香香的', lolli: '甜丝丝的，心情超好！', cake: '草莓味！好幸福', pudding: '软软滑滑，满血复活！' };
+  say(lines[food.id] || '啊呜啊呜…好吃！');
+  if (grew(before, game)) celebrate(game.level);
+}
+$('sheet-back').addEventListener('pointerdown', function () { $('sheet-back').classList.add('hidden'); });
+$('sheet-list').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+
+/* —— 玩耍 —— */
+function playTime() {
+  if (game.asleep) { play('cant'); say('等我睡醒了再陪你玩…呼…'); return; }
+  if (game.energy < PLAY_MIN_ENERGY) { play('cant'); say('好累哦…让我先睡一觉吧'); return; }
+  var before = JSON.parse(JSON.stringify(game));
+  game.energy = clampStat(game.energy - PLAY_ENERGY);
+  game.mood = clampStat(game.mood + 8);
+  game.games += 1;
+  var lucky = Math.random() < 0.3;
+  if (lucky) game.coins += 1;
+  withExp(game, PLAY_EXP);
+  stamp();
+  pop(); flash('excited', 1500);
+  play('play');
+  burst(lucky ? 'coin' : 'heart', lucky ? '🪙' : '💛', 4);
+  say(lucky ? '蹦！咦，草丛里捡到 1 枚金币！' : PICK(['蹦！蹦！看我的！', '哈哈哈，太好玩啦', '再陪我玩一会儿嘛', '猜猜我能跳多高？']));
+  if (grew(before, game)) celebrate(game.level);
+}
+
+/* —— 洗澡 —— */
+function bathTime() {
+  if (game.asleep) { play('cant'); say('睡着的时候洗澡会着凉的…'); return; }
+  var before = JSON.parse(JSON.stringify(game));
+  game.clean = clampStat(game.clean + 28);
+  game.mood = clampStat(game.mood + 3);
+  withExp(game, BATH_EXP);
+  stamp();
+  pop(); flash('love', 1600);
+  play('bath');
+  burst('bubble', '', 6);
+  say(PICK(['泡泡叫啦，好舒服', '洗得香香的！', '咕噜咕噜…我是泡泡蛙']));
+  if (grew(before, game)) celebrate(game.level);
+}
+
+/* —— 睡觉 —— */
+function sleepToggle() {
+  if (game.asleep) {
+    var slept = game.sleepStartedAt ? (Date.now() - game.sleepStartedAt) / 1000 : 0;
+    game.asleep = false;
+    game.mood = clampStat(game.mood + 5);
+    if (slept >= 60) withExp(game, WAKE_EXP);
+    stamp();
+    emote = 'happy'; renderFrog();
+    pop(); play('wake');
+    say(slept < 60 ? '我还没睡够呢…再赖一小会儿嘛' : '睡饱啦！又是元气满满的一天');
+  } else {
+    game.asleep = true;
+    game.sleepStartedAt = Date.now();
+    stamp();
+    emote = 'sleep'; renderFrog();
+    play('sleep');
+    say('晚安哦～呼…呼…');
+  }
+  render();
+}
+
+/* —— 捉虫 —— */
+var hunt = { phase: 'idle', caught: 0, earned: 0, left: 12, bugs: [], timers: [] };
+function huntReset() {
+  hunt.timers.forEach(clearTimeout);
+  hunt.timers.forEach(clearInterval);
+  hunt.timers = [];
+  hunt.caught = 0; hunt.earned = 0; hunt.left = Math.round(ROUND_MS / 1000); hunt.bugs = [];
+}
+function openCatch() {
+  if (game.coins < GAME_COST) { play('cant'); say('捉虫需要 ' + GAME_COST + ' 枚金币，喂喂我、陪我玩，长大就有钱啦'); return; }
+  game.coins -= GAME_COST;
+  stamp();
+  play('go');
+  huntReset();
+  hunt.phase = 'play';
+  $('hunt').classList.remove('hidden');
+  $('hunt-end').classList.add('hidden');
+  var spawn = function () {
+    var kind = pickKind();
+    var life = kind.life[0] + Math.random() * (kind.life[1] - kind.life[0]);
+    var bug = { id: 'b' + Date.now() + Math.random(), emoji: kind.emoji, worth: kind.worth, top: 14 + Math.random() * 62, life: life, node: null, gone: false };
+    var btn = document.createElement('button');
+    btn.className = 'bug';
+    btn.style.top = bug.top + '%';
+    btn.style.setProperty('--life', life + 'ms');
+    btn.innerHTML = '<span>' + bug.emoji + '</span>';
+    btn.addEventListener('pointerdown', function (e) { e.stopPropagation(); catchBug(bug); });
+    bug.node = btn;
+    hunt.bugs.push(bug);
+    $('hunt-arena').appendChild(btn);
+    bug.timer = setTimeout(function () {
+      removeBug(bug);
+    }, life + 120);
+  };
+  var spawnTimer = setInterval(spawn, 760);
+  hunt.timers.push(spawnTimer);
+  hunt.timers.push(setTimeout(spawn, 350));
+  var countdown = setInterval(function () {
+    hunt.left -= 1;
+    if (hunt.phase !== 'play') { clearInterval(countdown); return; }
+    if (hunt.left <= 3 && hunt.left > 0) play('tick');
+    $('hunt-time').textContent = hunt.left;
+    $('hunt-time').classList.remove('pop');
+    void $('hunt-time').offsetWidth;
+    $('hunt-time').classList.add('pop');
+    $('hurry').classList.toggle('hidden', hunt.left > 3);
+    if (hunt.left <= 0) { clearInterval(countdown); finishHunt(); }
+  }, 1000);
+  hunt.timers.push(countdown);
+  $('hunt-time').textContent = hunt.left;
+  $('hunt-caught').textContent = '🐞 0';
+  $('hunt-earned').textContent = '🪙 +0';
+  $('hurry').classList.add('hidden');
+  render();
+}
+function removeBug(bug) {
+  if (!bug || bug.gone) return;
+  bug.gone = true;
+  clearTimeout(bug.timer);
+  if (bug.node && bug.node.parentNode) bug.node.parentNode.removeChild(bug.node);
+  var idx = hunt.bugs.indexOf(bug);
+  if (idx !== -1) hunt.bugs.splice(idx, 1);
+}
+function catchBug(bug) {
+  if (hunt.phase !== 'play' || bug.gone) return;
+  removeBug(bug);
+  hunt.caught += 1;
+  hunt.earned += bug.worth;
+  play('catch', hunt.caught);
+  $('hunt-caught').textContent = '🐞 ' + hunt.caught;
+  $('hunt-earned').textContent = '🪙 +' + hunt.earned;
+}
+function finishHunt() {
+  if (hunt.phase !== 'play') return;
+  hunt.phase = 'end';
+  hunt.timers.forEach(clearTimeout);
+  hunt.timers.forEach(clearInterval);
+  hunt.timers = [];
+  var arena = $('hunt-arena');
+  hunt.bugs.slice().forEach(removeBug);
+  var bonus = hunt.caught >= BONUS_AT;
+  var totalCoins = hunt.earned + (bonus ? BONUS_COINS : 0);
+  var totalExp = hunt.caught + (bonus ? BONUS_EXP : 0);
+  play('roundEnd', bonus);
+  var before = JSON.parse(JSON.stringify(game));
+  game.coins += totalCoins;
+  game.games += 1;
+  if (hunt.caught > game.bestCatch) game.bestCatch = hunt.caught;
+  withExp(game, totalExp);
+  stamp();
+  $('end-caught').textContent = hunt.caught;
+  $('end-earn').textContent = '金币 +' + totalCoins + ' · 成长 +' + totalExp;
+  $('end-bonus').classList.toggle('hidden', !bonus);
+  $('hunt-end').classList.remove('hidden');
+  render();
+  play('coin');
+  if (grew(before, game)) celebrate(game.level);
+  else if (bonus) say('哇！捉了 ' + hunt.caught + ' 只，还拿到额外奖励！');
+  else say('捉到 ' + hunt.caught + ' 只，挣了 ' + totalCoins + ' 枚金币！');
+}
+$('hunt-exit').addEventListener('pointerdown', function () { closeHunt(true); });
+$('hunt-back').addEventListener('pointerdown', function () { closeHunt(true); });
+function closeHunt(stopAll) {
+  hunt.phase = 'idle';
+  hunt.bugs.slice().forEach(removeBug);
+  if (stopAll) {
+    hunt.timers.forEach(clearTimeout);
+    hunt.timers.forEach(clearInterval);
+    hunt.timers = [];
+  }
+  $('hunt').classList.add('hidden');
+}
+$('hunt-again').addEventListener('pointerdown', function () { openCatch(); });
+
+/* —— 改名（微信浏览器没有 prompt，用自带输入框） —— */
+function openRename() {
+  $('rename-input').value = game.name;
+  $('rename-back').classList.remove('hidden');
+  setTimeout(function () { $('rename-input').focus(); }, 50);
+}
+function closeRename() { $('rename-back').classList.add('hidden'); }
+$('rename-ok').addEventListener('pointerdown', function () {
+  var v = $('rename-input').value.trim().slice(0, 8);
+  if (v) {
+    game.name = v;
+    stamp();
+    render();
+    play('tap');
+    say('好耶，我改名叫「' + v + '」啦！');
+  }
+  closeRename();
+});
+$('rename-cancel').addEventListener('pointerdown', closeRename);
+$('rename-back').addEventListener('pointerdown', function (e) { if (e.target === $('rename-back')) closeRename(); });
+
+/* —— 绑定 —— */
+var touchables = document.querySelectorAll('button');
+for (var i = 0; i < touchables.length; i++) {
+  touchables[i].addEventListener('pointerdown', function () { soundWake(); });
+}
+$('frog-btn').addEventListener('pointerdown', pet);
+$('act-pet').addEventListener('pointerdown', pet);
+$('act-feed').addEventListener('pointerdown', openFeed);
+$('act-play').addEventListener('pointerdown', playTime);
+$('act-bath').addEventListener('pointerdown', bathTime);
+$('act-sleep').addEventListener('pointerdown', sleepToggle);
+$('act-catch').addEventListener('pointerdown', openCatch);
+$('rename-btn').addEventListener('pointerdown', openRename);
+$('sound-btn').addEventListener('pointerdown', function () {
+  setSound(!soundEnabled);
+  $('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+  play('toggle');
+});
+
+function PICK(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+/* —— 每秒流逝 —— */
+setInterval(function () {
+  if (document.hidden) return;
+  var now = Date.now();
+  var before = game;
+  game = advance(game, (now - game.lastSeen) / 1000);
+  game.lastSeen = now;
+  if ((game.asleep !== before.asleep) && !game.asleep && emote === 'sleep') { emote = 'happy'; renderFrog(); }
+  save();
+  render();
+}, 1000);
+
+/* —— 开场 —— */
+renderFrog();
+render();
+say(Date.now() - game.bornAt < 90 * 1000
+  ? '你好呀，我是「' + game.name + '」！摸摸我，喂我好吃的好不好？'
+  : '你回来啦～「' + game.name + '」好想你！');
+</script>
+</body>
+</html>
